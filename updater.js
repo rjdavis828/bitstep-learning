@@ -1,12 +1,19 @@
-// Self-updater for the installed app (macOS).
+// Self-updater for the installed app (macOS and Windows).
 //
-// `npm run release` builds a zip of the app and writes a small feed next to it:
-//   releases/latest.json  →  { version, file, sha256, releasedAt, notes }
+// Each release has a small feed, latest.json:
+//   { version, file, sha256, releasedAt, notes, windows: { file, sha256 } }
+// `file`/`sha256` are the macOS zip; `windows` is the Windows installer. GitHub Actions
+// publishes it with every release (see .github/workflows/release.yml); `npm run release`
+// writes a Mac-only one to releases/ for local testing.
+//
 // The installed app reads that feed (a file:// path or an https:// URL, set at build
-// time in build-info.json). When the feed has a newer version it unpacks the zip,
-// checks it, and swaps it in for the running bundle once the app has quit, then
-// relaunches. Progress and the Databricks sign-in live in ~/Library/Application Support,
-// outside the bundle, so an update never touches them.
+// time in build-info.json). When the feed has a newer version:
+//   macOS    it unpacks the zip, checks it, and swaps it in for the running bundle once
+//            the app has quit, then relaunches.
+//   Windows  it downloads the installer, checks it, and runs it silently once the app
+//            has quit; the installer relaunches the app.
+// Progress and the Databricks sign-in live in the user's app-data folder, outside the
+// app, so an update never touches them.
 //
 // This avoids Squirrel/electron-updater, which on macOS needs a Developer ID
 // signature to accept an update.
@@ -63,13 +70,14 @@ function run(cmd, args) {
 
 // The .app bundle that is running right now (only meaningful when packaged).
 function currentBundle() {
-  // …/Databricks Learning Studio.app/Contents/MacOS/Databricks Learning Studio
+  // …/Bitstep Learning.app/Contents/MacOS/Bitstep Learning
   return path.resolve(path.dirname(process.execPath), '..', '..');
 }
 
 function canSelfUpdate() {
-  if (process.platform !== 'darwin') return { ok: false, reason: 'Self-update is only set up for macOS.' };
+  if (process.platform !== 'darwin' && process.platform !== 'win32') return { ok: false, reason: 'Self-update is only set up for macOS and Windows.' };
   if (!app.isPackaged) return { ok: false, reason: 'Running from source (npm start). Updates apply to the installed app.' };
+  if (process.platform === 'win32') return { ok: true };
   const bundle = currentBundle();
   if (!bundle.endsWith('.app')) return { ok: false, reason: 'Could not find the app bundle.' };
   if (bundle.includes('/AppTranslocation/') || bundle.startsWith('/Volumes/')) {
@@ -89,6 +97,9 @@ async function checkForUpdates() {
   try {
     const feed = JSON.parse(await readUrl(url));
     if (!feed.version || !feed.file) throw new Error('The update feed is missing "version" or "file".');
+    if (process.platform === 'win32' && !(feed.windows && feed.windows.file)) {
+      throw new Error(`Version ${feed.version} has no Windows download.`);
+    }
     lastCheck = {
       ok: true,
       current,
@@ -118,6 +129,7 @@ async function installUpdate() {
   if (!lastCheck.ok) throw new Error(lastCheck.error);
   if (!lastCheck.available) throw new Error('Already up to date.');
   const feed = lastCheck._feed;
+  if (process.platform === 'win32') return installWindows(feed);
 
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'dls-update-'));
   const zipUrl = new URL(feed.file, feedUrl()).href;
@@ -165,6 +177,24 @@ rm -rf "$WORK"
 `, { mode: 0o755 });
 
   const child = spawn('/bin/sh', [script, String(process.pid), newBundle, target, work, log], { detached: true, stdio: 'ignore' });
+  child.unref();
+  return { version: feed.version };
+}
+
+// Windows: download the NSIS installer, check it, and start it detached so it runs once
+// this process quits (the caller quits right after). /S installs silently, --updated
+// marks it as an update and --force-run starts the app again afterwards.
+async function installWindows(feed) {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'bitstep-update-'));
+  const exeUrl = new URL(feed.windows.file, feedUrl()).href;
+  const exe = await readUrl(exeUrl, true);
+  if (feed.windows.sha256) {
+    const got = crypto.createHash('sha256').update(exe).digest('hex');
+    if (got !== feed.windows.sha256) throw new Error('The downloaded update is corrupt (checksum mismatch).');
+  }
+  const exePath = path.join(work, path.basename(feed.windows.file));
+  fs.writeFileSync(exePath, exe);
+  const child = spawn(exePath, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: true });
   child.unref();
   return { version: feed.version };
 }

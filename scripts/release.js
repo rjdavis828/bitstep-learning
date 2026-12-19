@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Builds a new version of the app and publishes it to the update feed.
+// Builds a new Mac version on this Mac and publishes it to a local update feed, for
+// testing before a real release. Real releases (Mac and Windows) are built by GitHub
+// Actions when you push a version tag: see "Release a new version" in the README.
 //
 //   npm run release                    bump the patch version (2.0.0 → 2.0.1), build, publish
 //   npm run release -- --minor         2.0.1 → 2.1.0   (also --major, --no-bump)
@@ -10,9 +12,11 @@
 //   releases/latest.json               the feed the installed app checks
 //   releases/<name>-<version>.zip      the update it downloads
 //
-// The feed defaults to this folder's releases/ (file://). To serve updates from
-// somewhere else (e.g. a GitHub release), set STUDIO_UPDATE_FEED to the https URL of
-// latest.json when you build, and upload latest.json + the zip there.
+// One universal build runs on both Apple chip and Intel Macs.
+//
+// The feed defaults to this folder's releases/ (file://), so an app installed from
+// this build updates from local builds only. Set STUDIO_UPDATE_FEED to an https URL
+// of a latest.json to point it somewhere else.
 'use strict';
 
 const { execFileSync } = require('child_process');
@@ -54,17 +58,17 @@ if (!flag('--no-bump')) {
   }
 }
 const version = pkg.version;
-console.log(`\n▸ Building Databricks Learning Studio ${version}${version !== prev ? ` (was ${prev})` : ''}`);
+console.log(`\n▸ Building ${pkg.build.productName} ${version}${version !== prev ? ` (was ${prev})` : ''}`);
 
 // 2. What the packaged app needs to know about itself
 const feed = process.env.STUDIO_UPDATE_FEED || pathToFileURL(path.join(RELEASES, 'latest.json')).href;
 fs.writeFileSync(path.join(ROOT, 'build-info.json'),
   JSON.stringify({ version, builtAt: new Date().toISOString(), feed }, null, 2) + '\n');
 
-// 3. Build (.app → zip + dmg). Ad-hoc signed; no Developer ID needed for this Mac.
-const arch = process.arch === 'arm64' ? '--arm64' : '--x64';
+// 3. Build (.app → zip + dmg). Universal (Apple chip + Intel). Ad-hoc signed, so no
+// Developer ID is needed; other Macs click "Open Anyway" once on first open.
 execFileSync(path.join(ROOT, 'node_modules', '.bin', 'electron-builder'),
-  ['--mac', arch, '--publish', 'never'],
+  ['--mac', '--universal', '--publish', 'never'],
   { cwd: ROOT, stdio: 'inherit', env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: 'false' } });
 
 // 4. Publish to the feed
@@ -90,6 +94,6 @@ console.log(`
   Update zip  : releases/${zipName}
   Installer   : ${dmg ? 'dist/' + dmg : '(none)'}
 
-The installed app will offer this update within a few seconds of starting
-(or now: app menu → Check for Updates…). First install: npm run install-app
+An app installed from a local build will offer this update within a few seconds of
+starting (or now: app menu → Check for Updates…). First install: npm run install-app
 `);

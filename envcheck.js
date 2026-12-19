@@ -111,7 +111,7 @@ async function githubGet(apiPath, gh) {
   }
   try {
     const res = await fetch('https://api.github.com/' + apiPath, {
-      headers: { 'User-Agent': 'databricks-learning-studio', Accept: 'application/vnd.github+json' },
+      headers: { 'User-Agent': 'bitstep-learning', Accept: 'application/vnd.github+json' },
       signal: AbortSignal.timeout(10000),
     });
     return { status: res.status, body: res.ok ? await res.json() : null, error: res.ok ? '' : `HTTP ${res.status}` };

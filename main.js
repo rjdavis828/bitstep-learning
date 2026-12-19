@@ -1,4 +1,4 @@
-// Databricks Learning Studio — Electron main process.
+// Bitstep Learning — Electron main process.
 //
 // Why Electron: Databricks login pages send X-Frame-Options / CSP frame-ancestors
 // headers, so a normal web page cannot show them in an <iframe>. Electron's
@@ -12,8 +12,15 @@ const { runEnvChecks } = require('./envcheck');
 const updater = require('./updater');
 
 // Keep progress and the Databricks sign-in in the same folder whether the app runs
-// from source (`npm start`) or installed as "Databricks Learning Studio.app".
-app.setPath('userData', path.join(app.getPath('appData'), 'databricks-learning-studio'));
+// from source (`npm start`) or installed as "Bitstep Learning".
+// The app used to be "Databricks Learning Studio": on first start, bring its progress along.
+const DATA_DIR = path.join(app.getPath('appData'), 'bitstep-learning');
+const OLD_DATA_DIR = path.join(app.getPath('appData'), 'databricks-learning-studio');
+if (!process.argv.includes('--smoke-test') && !fs.existsSync(DATA_DIR) && fs.existsSync(OLD_DATA_DIR)) {
+  try { fs.cpSync(OLD_DATA_DIR, DATA_DIR, { recursive: true }); }
+  catch (err) { console.error('Could not copy progress from the old app folder:', err.message); }
+}
+app.setPath('userData', DATA_DIR);
 
 const DATABRICKS_PARTITION = 'persist:databricks';
 const SMOKE = process.argv.includes('--smoke-test');
@@ -240,7 +247,7 @@ function createWindow() {
     height: 1000,
     minWidth: 1000,
     minHeight: 640,
-    title: 'Databricks Learning Studio',
+    title: 'Bitstep Learning',
     backgroundColor: '#0f1115',
     show: !SMOKE,
     webPreferences: {
@@ -300,7 +307,7 @@ if (process.env.STUDIO_USER_DATA) app.setPath('userData', process.env.STUDIO_USE
 else if (SMOKE) app.setPath('userData', fs.mkdtempSync(path.join(app.getPath('temp'), 'dls-smoke-')));
 
 app.whenReady().then(async () => {
-  // `open -a "Databricks Learning Studio" --args --update-now` installs a waiting update without asking.
+  // `open -a "Bitstep Learning" --args --update-now` installs a waiting update without asking.
   if (process.argv.includes('--update-now') && app.isPackaged) {
     const res = await updater.checkForUpdates();
     if (res.available && res.canInstall.ok) {

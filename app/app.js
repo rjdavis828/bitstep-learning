@@ -1,4 +1,4 @@
-// Databricks Learning Studio — UI.
+// Bitstep Learning — UI.
 'use strict';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -1132,5 +1132,5 @@ window.__studioSelfTest = async () => {
   const when = new Date(updated).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   el.textContent = `v${version} · updated ${when}`;
   el.title = `Version ${version}. Lesson and app files last changed ${when}.`;
-  document.title = `Databricks Learning Studio v${version}`;
+  document.title = `Bitstep Learning v${version}`;
 })();
