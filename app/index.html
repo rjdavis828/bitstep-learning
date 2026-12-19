@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; frame-src https:; connect-src 'self'" />
+  <title>Databricks Learning Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn" id="toggleSidebar" title="Show or hide the course outline (Ctrl/Cmd+B)" aria-label="Toggle outline">
+      <svg viewBox="0 0 20 20" width="18" height="18"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <a class="brand" href="#/" title="Overview">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Databricks Learning Studio</span>
+      <span id="appVersion" class="app-version" title="App version"></span>
+    </a>
+    <button class="update-pill" id="updateBtn" hidden title="A new version is ready to install">Update available</button>
+    <div class="overall" title="Overall progress for your track">
+      <div class="bar"><span id="overallFill"></span></div>
+      <span id="overallLabel">0%</span>
+    </div>
+    <div class="spacer"></div>
+    <label class="track-pick" title="Phase 4 content depends on your track">
+      <span>Track</span>
+      <select id="trackSelect">
+        <option value="de">Data Engineer</option>
+        <option value="analyst">Analytics Engineer / Analyst</option>
+        <option value="ml">ML / AI Engineer</option>
+      </select>
+    </label>
+    <div class="seg" role="group" aria-label="Layout">
+      <button data-view="material" title="Training material only">Material</button>
+      <button data-view="both" title="Side by side">Split</button>
+      <button data-view="workspace" title="Databricks only">Databricks</button>
+    </div>
+    <button class="icon-btn" id="swapBtn" title="Swap sides" aria-label="Swap sides">
+      <svg viewBox="0 0 20 20" width="18" height="18"><path d="M4 7h12l-3-3M16 13H4l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 2.5v2.2M10 15.3v2.2M17.5 10h-2.2M4.7 10H2.5M15.3 4.7l-1.6 1.6M6.3 13.7l-1.6 1.6M15.3 15.3l-1.6-1.6M6.3 6.3L4.7 4.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <div class="main">
+    <nav id="sidebar" aria-label="Course outline"></nav>
+
+    <div id="split" class="view-both">
+      <section id="materialPane" aria-label="Training material">
+        <div id="material" class="material"></div>
+      </section>
+
+      <div id="divider" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
+
+      <section id="workspacePane" aria-label="Databricks workspace">
+        <div class="ws-toolbar">
+          <button class="icon-btn sm" id="wsBack" title="Back" aria-label="Back">
+            <svg viewBox="0 0 20 20" width="16" height="16"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="icon-btn sm" id="wsForward" title="Forward" aria-label="Forward">
+            <svg viewBox="0 0 20 20" width="16" height="16"><path d="M8 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="icon-btn sm" id="wsReload" title="Reload" aria-label="Reload">
+            <svg viewBox="0 0 20 20" width="16" height="16"><path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9M15.5 3.5v3.2h-3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="icon-btn sm" id="wsHome" title="Workspace home" aria-label="Workspace home">
+            <svg viewBox="0 0 20 20" width="16" height="16"><path d="M3.5 9.5L10 4l6.5 5.5M5.5 8v8h9V8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <select id="wsShortcuts" title="Jump to a part of the workspace">
+            <option value="">Go to…</option>
+            <option value="/">Home</option>
+            <option value="/browse">Workspace (files &amp; notebooks)</option>
+            <option value="/explore/data">Catalog</option>
+            <option value="/sql/editor">SQL editor</option>
+            <option value="/jobs">Jobs &amp; Pipelines</option>
+            <option value="/compute">Compute</option>
+            <option value="/ml/experiments">Experiments</option>
+          </select>
+          <div class="url-wrap">
+            <span id="wsSpinner" class="spinner" hidden></span>
+            <input id="wsUrl" spellcheck="false" placeholder="https://… or a workspace path like /sql/editor" />
+          </div>
+          <button class="chip" id="wsSaveHome" hidden title="Remember this as your workspace">Use this workspace</button>
+          <button class="icon-btn sm" id="wsExternal" title="Open in your browser" aria-label="Open in your browser">
+            <svg viewBox="0 0 20 20" width="16" height="16"><path d="M11 4h5v5M16 4l-7 7M14 12v4H4V6h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div id="wsContainer"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="dragShield" hidden></div>
+
+  <dialog id="settingsDialog">
+    <form method="dialog" class="settings">
+      <h2>Settings</h2>
+
+      <fieldset>
+        <legend>Databricks</legend>
+        <label>Workspace URL
+          <input id="setWorkspace" placeholder="https://dbc-xxxxxxxx-xxxx.cloud.databricks.com" spellcheck="false" />
+          <small>Detected automatically after you sign in. Lesson links like “Open the SQL editor” go here.</small>
+        </label>
+        <label>Sign-in page (used until a workspace is known)
+          <input id="setHome" spellcheck="false" />
+        </label>
+        <div class="row">
+          <button type="button" class="btn ghost" id="setSignOut">Sign out of Databricks in this app</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Plan</legend>
+        <label>Start date (Week 0)
+          <input id="setStart" type="date" />
+          <small>Used to tell you which week you’re in and whether you’re on pace.</small>
+        </label>
+        <label>Theme
+          <select id="setTheme">
+            <option value="system">Match system</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
+        <label>Animations
+          <select id="setMotion">
+            <option value="on">On</option>
+            <option value="off">Off (reduce motion)</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Progress</legend>
+        <p class="muted small">Saved automatically to <code id="progressPath">…</code></p>
+        <div class="row">
+          <button type="button" class="btn" id="setExport">Export…</button>
+          <button type="button" class="btn" id="setImport">Import…</button>
+          <button type="button" class="btn danger" id="setReset">Reset all progress</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>App updates</legend>
+        <p class="muted small" id="updateStatus">Version …</p>
+        <div class="row">
+          <button type="button" class="btn" id="setCheckUpdates">Check for updates</button>
+          <button type="button" class="btn primary" id="setInstallUpdate" hidden>Install update</button>
+        </div>
+      </fieldset>
+
+      <div class="row end">
+        <button class="btn primary" value="save" id="setSave">Done</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="../node_modules/marked/lib/marked.umd.js"></script>
+  <script src="../node_modules/mermaid/dist/mermaid.min.js"></script>
+  <script src="viz/core.js"></script>
+  <script src="viz/spark.js"></script>
+  <script src="viz/delta.js"></script>
+  <script src="viz/pipelines.js"></script>
+  <script src="viz/ml.js"></script>
+  <script src="viz/job.js"></script>
+  <script src="content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

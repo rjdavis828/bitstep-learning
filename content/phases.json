@@ -1,0 +1,135 @@
+[
+  {
+    "id": "phase0",
+    "title": "Week 0 · Get set up",
+    "weeks": "Week 0",
+    "dir": "00-setup",
+    "summary": "Pick a track, create your Free Edition workspace, set up GitHub and the CLI, and check your SQL and Python.",
+    "lessons": [
+      "01-welcome.md",
+      "02-free-edition.md",
+      "03-workspace-tour.md",
+      "04-local-tools.md",
+      "05-prereq-check.md"
+    ]
+  },
+  {
+    "id": "phase1",
+    "title": "Phase 1 · Foundations",
+    "weeks": "Weeks 1–4",
+    "dir": "01-foundations",
+    "summary": "The lakehouse, PySpark, Spark internals, SQL, files and types, nested data, Unity Catalog and Delta Lake in depth. Ends with Project 1.",
+    "lessons": [
+      "01-lakehouse.md",
+      "02-pyspark-basics.md",
+      "03-pyspark-joins-aggs.md",
+      "03b-spark-internals.md",
+      "04-spark-sql.md",
+      "04b-files-types.md",
+      "04c-semi-structured.md",
+      "05-unity-catalog.md",
+      "06-delta-1.md",
+      "07-delta-2.md",
+      "07b-delta-design.md",
+      "08-project-1.md"
+    ]
+  },
+  {
+    "id": "phase2",
+    "title": "Phase 2 · Data engineering core",
+    "weeks": "Weeks 5–8",
+    "dir": "02-data-engineering",
+    "summary": "One flagship pipeline, built piece by piece: Auto Loader, streaming, declarative pipelines, CDC and SCD2, a gold star schema, jobs with quality gates, and dashboards.",
+    "lessons": [
+      "01-medallion.md",
+      "02-auto-loader.md",
+      "03-streaming.md",
+      "04-declarative-pipelines.md",
+      "05-scd.md",
+      "05b-dimensional-modeling.md",
+      "06-jobs.md",
+      "07-dashboards.md",
+      "08-project-2.md"
+    ]
+  },
+  {
+    "id": "phase3",
+    "title": "Phase 3 · Production skills",
+    "weeks": "Weeks 9–10",
+    "dir": "03-production",
+    "summary": "Git and code review, Asset Bundles with dev/prod, pytest and data tests, CI/CD, performance tuning and governance. The phase most portfolios skip.",
+    "lessons": [
+      "00-git-workflow.md",
+      "01-bundles.md",
+      "02-testing.md",
+      "03-cicd.md",
+      "04-performance.md",
+      "05-governance.md",
+      "06-project-2-upgrade.md"
+    ]
+  },
+  {
+    "id": "phase4",
+    "title": "Phase 4 · Specialize",
+    "weeks": "Weeks 11–12",
+    "dir": "04-specialize",
+    "summary": "Go deep on your track. Data Engineer: advanced streaming, CDF and cost engineering. Analyst: metric views, Genie benchmarks and a SaaS analytics product. ML/AI: MLflow, point-in-time features, MLOps, RAG, agents and AI Functions.",
+    "lessons": [
+      "de-01-streaming-cdc.md",
+      "de-02-cost-performance.md",
+      "de-03-project-3.md",
+      "an-01-metric-views.md",
+      "an-02-dashboards-genie.md",
+      "an-03-project-3.md",
+      "ml-01-mlflow.md",
+      "ml-01b-features-evaluation.md",
+      "ml-01c-mlops-monitoring.md",
+      "ml-02-rag.md",
+      "ml-02b-ai-functions-agents.md",
+      "ml-03-project-3.md"
+    ]
+  },
+  {
+    "id": "job",
+    "title": "Phase 5 · On the job",
+    "weeks": "Weeks 13–14",
+    "dir": "07-on-the-job",
+    "summary": "How data teams actually work: tickets and stakeholders, requirements and data contracts, a debugging playbook, observability and alerts, identity and secrets, and a sprint of realistic tickets on your flagship.",
+    "lessons": [
+      "01-first-90-days.md",
+      "02-requirements-contracts.md",
+      "03-debugging-playbook.md",
+      "04-observability.md",
+      "05-identity-secrets-connectivity.md",
+      "06-capstone-tickets.md"
+    ]
+  },
+  {
+    "id": "phase5",
+    "title": "Phase 6 · Certify and launch",
+    "weeks": "Weeks 15–16",
+    "dir": "05-certify",
+    "summary": "Pass the associate exam, polish every README, share your work, and run your job search like a pipeline.",
+    "lessons": [
+      "01-certification.md",
+      "02-readme.md",
+      "03-share.md",
+      "04-job-search.md"
+    ]
+  },
+  {
+    "id": "interview",
+    "title": "Interview prep",
+    "weeks": "Alongside all phases",
+    "dir": "06-interview",
+    "summary": "30 concept questions, your project story, a 40-problem SQL/PySpark/debugging drill bank, system design, and behavioural STAR stories.",
+    "lessons": [
+      "01-concepts.md",
+      "02-project-story.md",
+      "03-practice.md",
+      "04-drill-bank.md",
+      "05-system-design.md",
+      "06-behavioural.md"
+    ]
+  }
+]
