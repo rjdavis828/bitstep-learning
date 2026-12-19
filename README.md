@@ -2,36 +2,57 @@
 
 A desktop app for the 16-week Databricks job-readiness plan. Training material sits on the left and your **real, signed-in Databricks workspace** on the right. Progress is tracked as you tick off each lesson's checklist.
 
+## Install (no coding needed)
+
+Works on any Mac, Apple chip or Intel.
+
+1. Download **[Databricks-Learning-Studio.dmg](https://github.com/rjdavis828/datawarehouse-learning/releases/latest/download/Databricks-Learning-Studio.dmg)** and open it.
+2. Drag **Databricks Learning Studio** into **Applications**.
+3. Open it from Applications. The first time, macOS says it can't check the app. Click **Done** (or **OK**).
+4. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Databricks Learning Studio. Click **Open Anyway** again and enter your Mac password.
+
+You only do step 4 once, because the app isn't signed with a paid Apple Developer ID. After that, an **Update** button appears in the app when there's a new version: click it and the app updates and restarts.
+
+If macOS ever says the app "is damaged", run this once in Terminal, then open it again:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Databricks Learning Studio.app"
+```
+
+## Run from source
+
 ```bash
 npm install     # first time only
 npm start
 ```
 
-## Install it as an app
+## Build and publish a version
 
 ```bash
-npm run release        # build a new version (bumps 2.0.1 → 2.0.2) and publish it to releases/
-npm run install-app    # first time only: put it in /Applications
+npm run release          # build a new version (bumps 2.0.1 → 2.0.2), universal for Apple chip + Intel
+npm run install-app      # first time only: put it in this Mac's /Applications
+npm run publish-release  # upload it to GitHub so others can download and update to it
 ```
 
-After that, open **Databricks Learning Studio** from Launchpad, Spotlight or the Dock like any other app.
+`publish-release` needs the GitHub CLI, signed in once: `brew install gh && gh auth login`. It asks before anything goes public, then creates release `vX.Y.Z` in the public repo [rjdavis828/datawarehouse-learning](https://github.com/rjdavis828/datawarehouse-learning) (set in `package.json` under `studio.releasesRepo`). This source repo stays private: only the built app goes there.
 
 ### Updating
 
-When lessons or app code change, run `npm run release` again. The installed app checks for a new version a few seconds after it starts and every two hours after that. When one is ready an **Update to vX.Y.Z** button appears in the top bar. Click it, confirm, and the app installs the update and restarts. You can also check by hand from **Databricks Learning Studio → Check for Updates…** in the menu bar, or **Settings → App updates**.
+When lessons or app code change, run `npm run release` and then `npm run publish-release`. Installed apps check for a new version a few seconds after they start and every two hours after that. When one is ready an **Update to vX.Y.Z** button appears in the top bar. Click it, confirm, and the app installs the update and restarts. You can also check by hand from **Databricks Learning Studio → Check for Updates…** in the menu bar, or **Settings → App updates**.
 
 Your progress, notes and Databricks sign-in live in `~/Library/Application Support/databricks-learning-studio`, outside the app, so updates never touch them.
 
 | Command | What it does |
 |---|---|
-| `npm run release` | Bump the patch version, build, publish. Add `-- --minor` / `-- --major` / `-- --no-bump`, and `-- --notes "what changed"` to show in the update prompt |
+| `npm run release` | Bump the patch version and build. Add `-- --minor` / `-- --major` / `-- --no-bump`, `-- --notes "what changed"` to show in the update prompt, or `-- --local` for a build that only updates from this folder's `releases/` |
 | `npm run build` | Same build without changing the version |
+| `npm run publish-release` | Upload the latest build to the public releases repo (asks first; `-- --yes` skips the question) |
 | `npm run install-app` | Install the latest release to /Applications (or `-- ~/Applications`) |
 | `npm start` | Run from source, without installing |
 
-How it works: `scripts/release.js` builds a signed `.app`, `.zip` and `.dmg` with electron-builder into `dist/`. It copies the zip to `releases/` with a `latest.json` feed (version, file, SHA-256, notes). `updater.js` in the app reads that feed. It verifies the zip's checksum, bundle id, version and code signature, then swaps the new bundle in once the app quits and relaunches it. A log is kept in `update.log` next to your progress. The app is ad-hoc signed, which is fine on this Mac. Copying it to another Mac would need an Apple Developer ID to pass Gatekeeper.
+How it works: `scripts/release.js` builds a universal, ad-hoc signed `.app`, `.zip` and `.dmg` with electron-builder into `dist/`. It copies the zip to `releases/` with a `latest.json` feed (version, file, SHA-256, notes). `scripts/publish.js` uploads the zip, `latest.json` and the DMG (as `Databricks-Learning-Studio.dmg`, so the download link never changes) to a GitHub release. `updater.js` in the app reads `https://github.com/<releases repo>/releases/latest/download/latest.json`. It verifies the zip's checksum, bundle id, version and code signature, then swaps the new bundle in once the app quits and relaunches it. A log is kept in `update.log` next to your progress. Because the app is ad-hoc signed rather than signed with an Apple Developer ID, each Mac clicks **Open Anyway** once on first open; updates after that need no extra step.
 
-The feed is this folder's `releases/latest.json` by default. To serve updates from the web instead (for example GitHub Releases), build with `STUDIO_UPDATE_FEED=https://…/latest.json npm run release` and upload `latest.json` plus the zip to that location.
+To send updates somewhere else, build with `STUDIO_UPDATE_FEED=https://…/latest.json npm run release` and upload `latest.json` plus the zip to that location.
 
 ## What's in it
 
@@ -71,8 +92,8 @@ If Google sign-in complains about the browser, use **email sign-in**.
 | `app/` | UI (`index.html`, `app.js`, `content.js`, `styles.css`) |
 | `main.js`, `preload.js` | Electron main process: window, embedded Databricks session, progress file, link handling |
 | `updater.js` | Checks the update feed and installs new versions |
-| `scripts/` | `release.js` (build + publish), `install.js` (first install), `make-icon.js` (renders `build/icon.png`) |
-| `dist/`, `releases/` | Build output and the update feed (generated) |
+| `scripts/` | `release.js` (build), `publish.js` (upload to the public releases repo), `install.js` (first install), `make-icon.js` (renders `build/icon.png`) |
+| `dist/`, `releases/` | Build output and the local copy of the update feed (generated) |
 
 **Editing lessons:** change the Markdown and restart (or reload with Cmd+R). Progress is keyed on lesson `id` and the checklist item text, so renaming a checklist item resets just that item. Pin it with `{#some-id}` at the end of the line to avoid that. Link syntax:
 - `[text](ws:/sql/editor)` opens a workspace path in the right pane

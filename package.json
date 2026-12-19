@@ -9,6 +9,7 @@
     "smoke": "electron . --smoke-test",
     "icon": "electron scripts/make-icon.js",
     "release": "node scripts/release.js",
+    "publish-release": "node scripts/publish.js",
     "install-app": "node scripts/install.js",
     "build": "node scripts/release.js --no-bump"
   },
@@ -21,6 +22,9 @@
     "mermaid": "^11.17.2"
   },
   "author": "Databricks Learning Studio",
+  "studio": {
+    "releasesRepo": "rjdavis828/datawarehouse-learning"
+  },
   "build": {
     "appId": "local.databricks-learning-studio",
     "productName": "Databricks Learning Studio",
@@ -47,6 +51,7 @@
         "zip",
         "dmg"
       ],
+      "artifactName": "databricks-learning-studio-${version}-${arch}.${ext}",
       "category": "public.app-category.education",
       "icon": "build/icon.png",
       "identity": "-",

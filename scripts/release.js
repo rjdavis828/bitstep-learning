@@ -4,15 +4,21 @@
 //   npm run release                    bump the patch version (2.0.0 → 2.0.1), build, publish
 //   npm run release -- --minor         2.0.1 → 2.1.0   (also --major, --no-bump)
 //   npm run release -- --notes "New Phase 3 lesson on Auto Loader"
+//   npm run release -- --local         installed app checks this folder's releases/ instead of GitHub
 //
 // Output:
 //   dist/                              the .app, .dmg and .zip from electron-builder
 //   releases/latest.json               the feed the installed app checks
 //   releases/<name>-<version>.zip      the update it downloads
 //
-// The feed defaults to this folder's releases/ (file://). To serve updates from
-// somewhere else (e.g. a GitHub release), set STUDIO_UPDATE_FEED to the https URL of
-// latest.json when you build, and upload latest.json + the zip there.
+// One universal build runs on both Apple chip and Intel Macs.
+//
+// The installed app looks for updates in the GitHub releases of the public repo named
+// in package.json ("studio.releasesRepo"). Nothing goes public until you run
+// `npm run publish-release`, which uploads this build there. An app installed from an
+// older build that still reads releases/ picks the update up from there once, then
+// follows GitHub. Use --local to keep a build on this folder's releases/ only, or set STUDIO_UPDATE_FEED
+// to any other https URL of a latest.json.
 'use strict';
 
 const { execFileSync } = require('child_process');
@@ -57,14 +63,17 @@ const version = pkg.version;
 console.log(`\n▸ Building Databricks Learning Studio ${version}${version !== prev ? ` (was ${prev})` : ''}`);
 
 // 2. What the packaged app needs to know about itself
-const feed = process.env.STUDIO_UPDATE_FEED || pathToFileURL(path.join(RELEASES, 'latest.json')).href;
+const repo = pkg.studio && pkg.studio.releasesRepo;
+const githubFeed = repo ? `https://github.com/${repo}/releases/latest/download/latest.json` : null;
+const feed = process.env.STUDIO_UPDATE_FEED
+  || (flag('--local') || !githubFeed ? pathToFileURL(path.join(RELEASES, 'latest.json')).href : githubFeed);
 fs.writeFileSync(path.join(ROOT, 'build-info.json'),
   JSON.stringify({ version, builtAt: new Date().toISOString(), feed }, null, 2) + '\n');
 
-// 3. Build (.app → zip + dmg). Ad-hoc signed; no Developer ID needed for this Mac.
-const arch = process.arch === 'arm64' ? '--arm64' : '--x64';
+// 3. Build (.app → zip + dmg). Universal (Apple chip + Intel). Ad-hoc signed, so no
+// Developer ID is needed; other Macs click "Open Anyway" once on first open.
 execFileSync(path.join(ROOT, 'node_modules', '.bin', 'electron-builder'),
-  ['--mac', arch, '--publish', 'never'],
+  ['--mac', '--universal', '--publish', 'never'],
   { cwd: ROOT, stdio: 'inherit', env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: 'false' } });
 
 // 4. Publish to the feed
@@ -90,6 +99,9 @@ console.log(`
   Update zip  : releases/${zipName}
   Installer   : ${dmg ? 'dist/' + dmg : '(none)'}
 
-The installed app will offer this update within a few seconds of starting
+${feed.startsWith('https://github.com/') ? `Nothing is public yet. Installed apps (yours too) get ${version} once you run:
+  npm run publish-release
+An app still on the old local feed offers it right away. First install here: npm run install-app
+` : `The installed app will offer this update within a few seconds of starting
 (or now: app menu → Check for Updates…). First install: npm run install-app
-`);
+`}`);
