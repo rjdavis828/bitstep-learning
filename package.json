@@ -1,7 +1,7 @@
 {
-  "name": "databricks-learning-studio",
+  "name": "bitstep-learning",
   "version": "2.0.1",
-  "description": "Interactive Databricks learning program: training material, progress tracking and an embedded Databricks workspace side by side.",
+  "description": "Bitstep Learning: interactive courses with the lessons, your progress and the real tool side by side. First course: Databricks.",
   "main": "main.js",
   "private": true,
   "scripts": {
@@ -9,7 +9,6 @@
     "smoke": "electron . --smoke-test",
     "icon": "electron scripts/make-icon.js",
     "release": "node scripts/release.js",
-    "publish-release": "node scripts/publish.js",
     "install-app": "node scripts/install.js",
     "build": "node scripts/release.js --no-bump"
   },
@@ -21,14 +20,14 @@
     "marked": "^16.0.0",
     "mermaid": "^11.17.2"
   },
-  "author": "Databricks Learning Studio",
+  "author": "Bitstep Learning",
   "studio": {
-    "releasesRepo": "rjdavis828/datawarehouse-learning"
+    "releasesRepo": "rjdavis828/bitstep-learning"
   },
   "build": {
-    "appId": "local.databricks-learning-studio",
-    "productName": "Databricks Learning Studio",
-    "copyright": "Personal learning app",
+    "appId": "local.bitstep-learning",
+    "productName": "Bitstep Learning",
+    "copyright": "Bitstep Learning",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -51,7 +50,7 @@
         "zip",
         "dmg"
       ],
-      "artifactName": "databricks-learning-studio-${version}-${arch}.${ext}",
+      "artifactName": "bitstep-learning-${version}-${arch}.${ext}",
       "category": "public.app-category.education",
       "icon": "build/icon.png",
       "identity": "-",
@@ -59,7 +58,26 @@
       "gatekeeperAssess": false
     },
     "dmg": {
-      "title": "${productName} ${version}"
+      "title": "${productName} ${version}",
+      "artifactName": "bitstep-learning-${version}-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "bitstep-learning-setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Bitstep Learning",
+      "artifactName": "bitstep-learning-setup-${version}.${ext}"
     }
   }
 }

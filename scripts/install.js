@@ -2,7 +2,7 @@
 // Installs the latest release (releases/latest.json) into /Applications.
 // Use it once for the first install; after that the app updates itself.
 //
-//   npm run install-app                 → /Applications/Databricks Learning Studio.app
+//   npm run install-app                 → /Applications/Bitstep Learning.app
 //   npm run install-app -- ~/Applications
 'use strict';
 
@@ -24,11 +24,11 @@ const feed = JSON.parse(fs.readFileSync(feedPath, 'utf8'));
 const zip = path.join(RELEASES, feed.file);
 
 const running = (() => {
-  try { return execFileSync('/usr/bin/pgrep', ['-f', 'Databricks Learning Studio.app/Contents/MacOS/'], { encoding: 'utf8' }).trim(); }
+  try { return execFileSync('/usr/bin/pgrep', ['-f', 'Bitstep Learning.app/Contents/MacOS/'], { encoding: 'utf8' }).trim(); }
   catch { return ''; }
 })();
 if (running) {
-  console.error('Databricks Learning Studio is running. Quit it first, or use its menu: Check for Updates…');
+  console.error('Bitstep Learning is running. Quit it first, or use its menu: Check for Updates…');
   process.exit(1);
 }
 

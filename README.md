@@ -1,23 +1,31 @@
-# Databricks Learning Studio
+# Bitstep Learning
 
-A desktop app for the 16-week Databricks job-readiness plan. Training material sits on the left and your **real, signed-in Databricks workspace** on the right. Progress is tracked as you tick off each lesson's checklist.
+A desktop app for learning by doing. Lessons sit on the left and the **real, signed-in tool** on the right, and progress is tracked as you tick off each lesson's checklist. The first course is the 16-week Databricks job-readiness plan, with your Databricks workspace in the right pane.
 
 ## Install (no coding needed)
 
-Works on any Mac, Apple chip or Intel.
+The same links always get the newest version.
 
-1. Download **[Databricks-Learning-Studio.dmg](https://github.com/rjdavis828/datawarehouse-learning/releases/latest/download/Databricks-Learning-Studio.dmg)** and open it.
-2. Drag **Databricks Learning Studio** into **Applications**.
-3. Open it from Applications. The first time, macOS says it can't check the app. Click **Done** (or **OK**).
-4. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Databricks Learning Studio. Click **Open Anyway** again and enter your Mac password.
+**Mac** (Apple chip or Intel): download **[Bitstep-Learning.dmg](https://github.com/rjdavis828/bitstep-learning/releases/latest/download/Bitstep-Learning.dmg)**
 
-You only do step 4 once, because the app isn't signed with a paid Apple Developer ID. After that, an **Update** button appears in the app when there's a new version: click it and the app updates and restarts.
+1. Open the DMG and drag **Bitstep Learning** into **Applications**.
+2. Open it from Applications. The first time, macOS says it can't check the app. Click **Done** (or **OK**).
+3. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Bitstep Learning. Click **Open Anyway** again and enter your Mac password.
 
 If macOS ever says the app "is damaged", run this once in Terminal, then open it again:
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/Databricks Learning Studio.app"
+xattr -dr com.apple.quarantine "/Applications/Bitstep Learning.app"
 ```
+
+**Windows** (64-bit): download **[Bitstep-Learning-Setup.exe](https://github.com/rjdavis828/bitstep-learning/releases/latest/download/Bitstep-Learning-Setup.exe)**
+
+1. Run it. If Windows shows **Windows protected your PC**, click **More info**, then **Run anyway**.
+2. It installs for your user account (no admin password needed), adds a Start menu shortcut and opens Bitstep Learning.
+
+You only do the security step once, because the app isn't signed with a paid Apple or Microsoft certificate. After that, an **Update** button appears in the app when there's a new version: click it and the app updates and restarts.
+
+All versions are listed on the [releases page](https://github.com/rjdavis828/bitstep-learning/releases).
 
 ## Run from source
 
@@ -26,33 +34,47 @@ npm install     # first time only
 npm start
 ```
 
-## Build and publish a version
+## Release a new version
+
+GitHub builds the Mac and Windows apps and publishes them. You don't need a Mac or a PC for it.
 
 ```bash
-npm run release          # build a new version (bumps 2.0.1 → 2.0.2), universal for Apple chip + Intel
-npm run install-app      # first time only: put it in this Mac's /Applications
-npm run publish-release  # upload it to GitHub so others can download and update to it
+npm version minor        # or patch / major: bumps package.json and makes tag v2.1.0
+git push --follow-tags   # pushes the commit and the tag; the release starts
 ```
 
-`publish-release` needs the GitHub CLI, signed in once: `brew install gh && gh auth login`. It asks before anything goes public, then creates release `vX.Y.Z` in the public repo [rjdavis828/datawarehouse-learning](https://github.com/rjdavis828/datawarehouse-learning) (set in `package.json` under `studio.releasesRepo`). This source repo stays private: only the built app goes there.
+The **Release** workflow (`.github/workflows/release.yml`) then:
 
-### Updating
+1. builds a universal Mac app (`.dmg` and `.zip`) on a Mac runner and a Windows installer (`.exe`) on a Windows runner,
+2. writes the update feed `latest.json`,
+3. creates the GitHub release `vX.Y.Z` with install steps and the files.
 
-When lessons or app code change, run `npm run release` and then `npm run publish-release`. Installed apps check for a new version a few seconds after they start and every two hours after that. When one is ready an **Update to vX.Y.Z** button appears in the top bar. Click it, confirm, and the app installs the update and restarts. You can also check by hand from **Databricks Learning Studio → Check for Updates…** in the menu bar, or **Settings → App updates**.
+Follow it in the repo's **Actions** tab. The tag must match the version in `package.json`, or the workflow stops before building. You can edit the release page afterwards to add what changed.
 
-Your progress, notes and Databricks sign-in live in `~/Library/Application Support/databricks-learning-studio`, outside the app, so updates never touch them.
+Every pull request runs the same builds without publishing, so a broken build shows up before it's merged.
+
+### How updates reach people
+
+Installed apps check `https://github.com/rjdavis828/bitstep-learning/releases/latest/download/latest.json` a few seconds after they start and every two hours after that. When there's a newer version an **Update to vX.Y.Z** button appears in the top bar. Click it, confirm, and the app installs the update and restarts. You can also check by hand from **Check for Updates…** in the app menu (Mac) or the Help menu (Windows), or **Settings → App updates**.
+
+- **Mac:** the app downloads the zip, checks its SHA-256, bundle id, version and code signature, and swaps the new app in once it quits.
+- **Windows:** the app downloads the installer, checks its SHA-256 and runs it silently once it quits. The installer reopens the app.
+
+A log is kept in `update.log` next to your progress.
+
+Your progress, notes and Databricks sign-in live outside the app, so updates never touch them: `~/Library/Application Support/bitstep-learning` on a Mac, `%APPDATA%\bitstep-learning` on Windows. The app used to be called Databricks Learning Studio: on first start it copies progress from the old `databricks-learning-studio` folder. You may need to sign in to Databricks once more.
+
+### Test a Mac build locally
 
 | Command | What it does |
 |---|---|
-| `npm run release` | Bump the patch version and build. Add `-- --minor` / `-- --major` / `-- --no-bump`, `-- --notes "what changed"` to show in the update prompt, or `-- --local` for a build that only updates from this folder's `releases/` |
-| `npm run build` | Same build without changing the version |
-| `npm run publish-release` | Upload the latest build to the public releases repo (asks first; `-- --yes` skips the question) |
-| `npm run install-app` | Install the latest release to /Applications (or `-- ~/Applications`) |
+| `npm run build` | Build a universal Mac app into `dist/` with a local update feed in `releases/` |
+| `npm run release` | Same, but bump the patch version first (`-- --minor` / `-- --major`, `-- --notes "what changed"`) |
+| `npm run install-app` | Install the latest local build to /Applications (or `-- ~/Applications`) |
+| `node scripts/ci-build.js --mac` / `--win` | The build GitHub runs, pointed at the GitHub releases |
 | `npm start` | Run from source, without installing |
 
-How it works: `scripts/release.js` builds a universal, ad-hoc signed `.app`, `.zip` and `.dmg` with electron-builder into `dist/`. It copies the zip to `releases/` with a `latest.json` feed (version, file, SHA-256, notes). `scripts/publish.js` uploads the zip, `latest.json` and the DMG (as `Databricks-Learning-Studio.dmg`, so the download link never changes) to a GitHub release. `updater.js` in the app reads `https://github.com/<releases repo>/releases/latest/download/latest.json`. It verifies the zip's checksum, bundle id, version and code signature, then swaps the new bundle in once the app quits and relaunches it. A log is kept in `update.log` next to your progress. Because the app is ad-hoc signed rather than signed with an Apple Developer ID, each Mac clicks **Open Anyway** once on first open; updates after that need no extra step.
-
-To send updates somewhere else, build with `STUDIO_UPDATE_FEED=https://…/latest.json npm run release` and upload `latest.json` plus the zip to that location.
+An app installed from a local build updates from `releases/` only. Install from the GitHub release to get GitHub updates.
 
 ## What's in it
 
@@ -92,8 +114,9 @@ If Google sign-in complains about the browser, use **email sign-in**.
 | `app/` | UI (`index.html`, `app.js`, `content.js`, `styles.css`) |
 | `main.js`, `preload.js` | Electron main process: window, embedded Databricks session, progress file, link handling |
 | `updater.js` | Checks the update feed and installs new versions |
-| `scripts/` | `release.js` (build), `publish.js` (upload to the public releases repo), `install.js` (first install), `make-icon.js` (renders `build/icon.png`) |
-| `dist/`, `releases/` | Build output and the local copy of the update feed (generated) |
+| `scripts/` | `ci-build.js` and `ci-feed.js` (GitHub release builds and feed), `release.js` (local Mac build), `install.js` (install a local build), `make-icon.js` (renders `build/icon.png`) |
+| `.github/workflows/release.yml` | Builds and publishes Mac and Windows releases on a version tag |
+| `dist/`, `releases/` | Build output and the local update feed (generated) |
 
 **Editing lessons:** change the Markdown and restart (or reload with Cmd+R). Progress is keyed on lesson `id` and the checklist item text, so renaming a checklist item resets just that item. Pin it with `{#some-id}` at the end of the line to avoid that. Link syntax:
 - `[text](ws:/sql/editor)` opens a workspace path in the right pane
@@ -125,7 +148,7 @@ Q: Which is an action?
 
 Widgets live in `app/viz/*.js` and register with `Viz.register('name', (host) => …)`. Quiz answers are saved in the progress file and counted on the Overview. Animations can be turned off in Settings (and respect the OS "reduce motion" setting).
 
-**Progress** is saved to `~/Library/Application Support/databricks-learning-studio/progress.json`. The exact path is shown in Settings, which also has export, import and reset.
+**Progress** is saved to `progress.json` in `~/Library/Application Support/bitstep-learning` (Mac) or `%APPDATA%\bitstep-learning` (Windows). The exact path is shown in Settings, which also has export, import and reset.
 
 ## Checking it works
 

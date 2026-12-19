@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Builds a new version of the app and publishes it to the update feed.
+// Builds a new Mac version on this Mac and publishes it to a local update feed, for
+// testing before a real release. Real releases (Mac and Windows) are built by GitHub
+// Actions when you push a version tag: see "Release a new version" in the README.
 //
 //   npm run release                    bump the patch version (2.0.0 → 2.0.1), build, publish
 //   npm run release -- --minor         2.0.1 → 2.1.0   (also --major, --no-bump)
 //   npm run release -- --notes "New Phase 3 lesson on Auto Loader"
-//   npm run release -- --local         installed app checks this folder's releases/ instead of GitHub
 //
 // Output:
 //   dist/                              the .app, .dmg and .zip from electron-builder
@@ -13,12 +14,9 @@
 //
 // One universal build runs on both Apple chip and Intel Macs.
 //
-// The installed app looks for updates in the GitHub releases of the public repo named
-// in package.json ("studio.releasesRepo"). Nothing goes public until you run
-// `npm run publish-release`, which uploads this build there. An app installed from an
-// older build that still reads releases/ picks the update up from there once, then
-// follows GitHub. Use --local to keep a build on this folder's releases/ only, or set STUDIO_UPDATE_FEED
-// to any other https URL of a latest.json.
+// The feed defaults to this folder's releases/ (file://), so an app installed from
+// this build updates from local builds only. Set STUDIO_UPDATE_FEED to an https URL
+// of a latest.json to point it somewhere else.
 'use strict';
 
 const { execFileSync } = require('child_process');
@@ -60,13 +58,10 @@ if (!flag('--no-bump')) {
   }
 }
 const version = pkg.version;
-console.log(`\n▸ Building Databricks Learning Studio ${version}${version !== prev ? ` (was ${prev})` : ''}`);
+console.log(`\n▸ Building ${pkg.build.productName} ${version}${version !== prev ? ` (was ${prev})` : ''}`);
 
 // 2. What the packaged app needs to know about itself
-const repo = pkg.studio && pkg.studio.releasesRepo;
-const githubFeed = repo ? `https://github.com/${repo}/releases/latest/download/latest.json` : null;
-const feed = process.env.STUDIO_UPDATE_FEED
-  || (flag('--local') || !githubFeed ? pathToFileURL(path.join(RELEASES, 'latest.json')).href : githubFeed);
+const feed = process.env.STUDIO_UPDATE_FEED || pathToFileURL(path.join(RELEASES, 'latest.json')).href;
 fs.writeFileSync(path.join(ROOT, 'build-info.json'),
   JSON.stringify({ version, builtAt: new Date().toISOString(), feed }, null, 2) + '\n');
 
@@ -99,9 +94,6 @@ console.log(`
   Update zip  : releases/${zipName}
   Installer   : ${dmg ? 'dist/' + dmg : '(none)'}
 
-${feed.startsWith('https://github.com/') ? `Nothing is public yet. Installed apps (yours too) get ${version} once you run:
-  npm run publish-release
-An app still on the old local feed offers it right away. First install here: npm run install-app
-` : `The installed app will offer this update within a few seconds of starting
-(or now: app menu → Check for Updates…). First install: npm run install-app
-`}`);
+An app installed from a local build will offer this update within a few seconds of
+starting (or now: app menu → Check for Updates…). First install: npm run install-app
+`);
