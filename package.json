@@ -1,6 +1,6 @@
 {
   "name": "bitstep-learning",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Bitstep Learning: interactive courses with the lessons, your progress and the real tool side by side. First course: Databricks.",
   "main": "main.js",
   "private": true,
