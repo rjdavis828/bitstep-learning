@@ -1,0 +1,70 @@
+# Releases a new version when a pull request is merged into main.
+#
+# The PR's label picks the version bump:
+#   major       breaking changes            2.1.0 -> 3.0.0
+#   minor       new lessons or features     2.1.0 -> 2.2.0
+#   patch       fixes (also used when the PR has no label)   2.1.0 -> 2.1.1
+#   no-release  merge without shipping anything
+#
+# The workflow bumps package.json, commits and tags on main, then builds and
+# publishes the Mac and Windows release (release.yml) in the same run. The PR
+# title becomes the release note shown in the app's update prompt.
+name: Auto release
+
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+# One release at a time, in merge order.
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Bump version and tag
+    if: >-
+      github.event.pull_request.merged == true &&
+      !contains(github.event.pull_request.labels.*.name, 'no-release')
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.bump.outputs.tag }}
+    steps:
+      # main after the merge. No code from the PR branch itself is checked out.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Bump version, commit and tag
+        id: bump
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          level=patch
+          if echo "$LABELS" | grep -q '"minor"'; then level=minor; fi
+          if echo "$LABELS" | grep -q '"major"'; then level=major; fi
+          echo "Version bump: $level"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npm version "$level" -m "Release %s (#$PR_NUMBER)"
+          tag="v$(node -p "require('./package.json').version")"
+          git push --atomic origin HEAD:main "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: Build and publish
+    needs: bump
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.bump.outputs.tag }}
+      notes: ${{ github.event.pull_request.title }}
