@@ -36,22 +36,20 @@ npm start
 
 ## Release a new version
 
-GitHub builds the Mac and Windows apps and publishes them. You don't need a Mac or a PC for it.
+Merging a pull request into `main` releases a new version. The PR's label picks the version bump:
 
-```bash
-npm version minor        # or patch / major: bumps package.json and makes tag v2.1.0
-git push --follow-tags   # pushes the commit and the tag; the release starts
-```
+| Label | Use it for | Example |
+|---|---|---|
+| `major` | Breaking changes | 2.1.0 → 3.0.0 |
+| `minor` | New lessons or features | 2.1.0 → 2.2.0 |
+| `patch` | Fixes. Also used when the PR has no label | 2.1.0 → 2.1.1 |
+| `no-release` | Merge without shipping (docs, tidy-ups) | no release |
 
-The **Release** workflow (`.github/workflows/release.yml`) then:
+On merge, the **Auto release** workflow (`.github/workflows/auto-release.yml`) bumps `package.json`, commits and tags on `main`, then builds the universal Mac app and the Windows installer and publishes the GitHub release, all in one run. The PR title becomes the note shown in the app's update prompt. Follow it in the repo's **Actions** tab.
 
-1. builds a universal Mac app (`.dmg` and `.zip`) on a Mac runner and a Windows installer (`.exe`) on a Windows runner,
-2. writes the update feed `latest.json`,
-3. creates the GitHub release `vX.Y.Z` with install steps and the files.
+Every pull request also builds both apps without publishing, so a broken build shows up before it's merged.
 
-Follow it in the repo's **Actions** tab. The tag must match the version in `package.json`, or the workflow stops before building. You can edit the release page afterwards to add what changed.
-
-Every pull request runs the same builds without publishing, so a broken build shows up before it's merged.
+You can still release by hand: `npm version minor` then `git push --follow-tags`. The tag must match the version in `package.json`.
 
 ### How updates reach people
 
