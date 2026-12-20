@@ -45,7 +45,7 @@ Merging a pull request into `main` releases a new version. The PR's label picks 
 | `patch` | Fixes. Also used when the PR has no label | 2.1.0 → 2.1.1 |
 | `no-release` | Merge without shipping (docs, tidy-ups) | no release |
 
-On merge, the **Auto release** workflow (`.github/workflows/auto-release.yml`) bumps `package.json`, commits and tags on `main`, then builds the universal Mac app and the Windows installer and publishes the GitHub release, all in one run. The PR title becomes the note shown in the app's update prompt. Follow it in the repo's **Actions** tab.
+On merge, the **Auto release** workflow (`.github/workflows/auto-release.yml`) bumps `package.json`, commits and tags on `main`, then starts the Release workflow on the new tag, which builds the universal Mac app and the Windows installer and publishes the GitHub release. The PR title becomes the note shown in the app's update prompt. Follow it in the repo's **Actions** tab.
 
 Every pull request also builds both apps without publishing, so a broken build shows up before it's merged.
 
