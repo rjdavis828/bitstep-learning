@@ -1,6 +1,8 @@
 # Builds Bitstep Learning for Mac and Windows and publishes a GitHub release.
 #
-# Merged PR:    auto-release.yml bumps the version, tags it and calls this workflow.
+# Merged PR:    auto-release.yml bumps the version, tags it and starts this workflow
+#               on the new tag (workflow_dispatch, since a tag pushed by the
+#               workflow token doesn't start workflows by itself).
 # Manual:       push a version tag, e.g.  npm version minor && git push --follow-tags
 #               (the tag must match the version in package.json)
 # Pull request: builds both apps to check they still build; publishes nothing.
@@ -10,12 +12,8 @@ on:
   push:
     tags: ['v*']
   pull_request:
-  workflow_call:
+  workflow_dispatch:
     inputs:
-      tag:
-        description: Version tag to build and publish, e.g. v2.2.0
-        type: string
-        required: true
       notes:
         description: Text shown in the release and the app's update prompt
         type: string
@@ -26,12 +24,12 @@ permissions:
   contents: write
 
 env:
-  # The tag to publish: given by auto-release, or the pushed tag. Empty on pull requests.
-  RELEASE_TAG: ${{ inputs.tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
+  # The tag to publish: the tag this run is on. Empty on pull requests and branches.
+  RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
   RELEASE_NOTES: ${{ inputs.notes || '' }}
 
 concurrency:
-  group: release-${{ inputs.tag || github.ref }}
+  group: release-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

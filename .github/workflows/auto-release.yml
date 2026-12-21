@@ -6,9 +6,9 @@
 #   patch       fixes (also used when the PR has no label)   2.1.0 -> 2.1.1
 #   no-release  merge without shipping anything
 #
-# The workflow bumps package.json, commits and tags on main, then builds and
-# publishes the Mac and Windows release (release.yml) in the same run. The PR
-# title becomes the release note shown in the app's update prompt.
+# The workflow bumps package.json, commits and tags on main, then starts
+# release.yml on the new tag, which builds and publishes the Mac and Windows
+# release. The PR title becomes the release note shown in the app's update prompt.
 name: Auto release
 
 on:
@@ -17,7 +17,8 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: write   # push the version commit and tag
+  actions: write    # start release.yml on the new tag
 
 # One release at a time, in merge order.
 concurrency:
@@ -31,8 +32,6 @@ jobs:
       github.event.pull_request.merged == true &&
       !contains(github.event.pull_request.labels.*.name, 'no-release')
     runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ steps.bump.outputs.tag }}
     steps:
       # main after the merge. No code from the PR branch itself is checked out.
       - uses: actions/checkout@v4
@@ -61,10 +60,9 @@ jobs:
           git push --atomic origin HEAD:main "$tag"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-  release:
-    name: Build and publish
-    needs: bump
-    uses: ./.github/workflows/release.yml
-    with:
-      tag: ${{ needs.bump.outputs.tag }}
-      notes: ${{ github.event.pull_request.title }}
+      - name: Start the release build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.bump.outputs.tag }}
+          NOTES: ${{ github.event.pull_request.title }}
+        run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f notes="$NOTES"
