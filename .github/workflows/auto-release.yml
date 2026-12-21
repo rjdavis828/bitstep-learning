@@ -11,8 +11,11 @@
 # release. The PR title becomes the release note shown in the app's update prompt.
 name: Auto release
 
+# pull_request (not pull_request_target, which GitHub blocks on public repos by
+# default). Merged PRs from branches in this repo get the write token below; a PR
+# from a fork would get a read-only token and its release step would fail.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
     branches: [main]
 
