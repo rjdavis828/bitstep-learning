@@ -6,13 +6,22 @@ minutes: 60
 type: lesson
 workspace: SQL editor=/sql/editor
 ---
-Everything in this plan assumes **solid SQL** (joins, window functions, CTEs) and **basic Python**. Try these in the [SQL editor](ws:/sql/editor) before opening the solutions. If they take you more than 15 minutes each, spend this week on SQL practice before starting Phase 1.
+Everything in this plan assumes **solid SQL** (joins, window functions, CTEs) and **basic Python**. Try these in the [SQL editor](ws:/sql/editor) before opening the solutions. If you get stuck, open the hint: that also unlocks the solution. If they take you more than 15 minutes each, spend this week on SQL practice before starting Phase 1.
 
 The data is `samples.tpch`, a classic order-processing schema: `customer`, `orders`, `lineitem`, `nation`, `region`, `part`, `partsupp`, `supplier`. Order dates run from 1992 to 1998.
 
 ## 1. Join and aggregate
 
 **Find the top 5 customers by total order value in 1997, with their nation name.**
+
+<details><summary>Hint</summary>
+
+You should get 5 rows. This is the top 5 overall, so one sorted result is enough.
+
+1. The order value, the customer name and the nation name live in three different tables. Which key links each pair?
+2. Keep only the 1997 orders *before* you add anything up.
+3. Total per customer, sort from biggest to smallest, and keep the first 5.
+</details>
 
 <details><summary>Solution</summary>
 
@@ -31,6 +40,15 @@ LIMIT 5;
 ## 2. Top N per group
 
 **For each nation, return its 3 biggest customers by lifetime order value.**
+
+<details><summary>Hint</summary>
+
+"For each nation" means 3 customers **per nation**: 25 nations × 3 = 75 rows. If you got 3 rows, you found the top 3 worldwide, because `LIMIT` applies once to the whole result.
+
+1. Total the order value for each customer.
+2. Rank the customers *within* their nation. Which kind of function can restart its count for every nation?
+3. Keep ranks 1 to 3.
+</details>
 
 <details><summary>Solution</summary>
 
@@ -55,6 +73,15 @@ ORDER BY n.n_name, cv.lifetime_value DESC;   -- qualify it: the output alias has
 
 **Monthly revenue for 1996 with a running year-to-date total.**
 
+<details><summary>Hint</summary>
+
+You should get 12 rows, and December's running total should equal the whole year's revenue.
+
+1. First get one row per month. Which function turns a date into the first day of its month?
+2. Then add the running total on top of those 12 rows. A CTE keeps the two steps apart.
+3. An aggregate like `SUM` can also run over a window. What does it need to know to add up "this month and every month before it"?
+</details>
+
 <details><summary>Solution</summary>
 
 ```sql
@@ -76,6 +103,15 @@ ORDER BY month;
 
 **How many customers have never placed an order?**
 
+<details><summary>Hint</summary>
+
+You should get a single number. An inner join can't find these customers, because it drops everyone without a match.
+
+1. Start from `customer`, not `orders`: the people you want don't appear in `orders` at all.
+2. Keep only the customers with *no* matching order. There are several ways to say this in SQL, and the heading names one of them.
+3. Count what is left.
+</details>
+
 <details><summary>Solution</summary>
 
 ```sql
@@ -91,6 +127,15 @@ Avoid `NOT IN (SELECT o_custkey …)`: if the subquery returns a NULL, `NOT IN` 
 ## 5. Period-over-period
 
 **For each month of 1995, show revenue and the % change vs. the previous month.**
+
+<details><summary>Hint</summary>
+
+You should get 12 rows. If you only read 1995 orders, January's change is `NULL`, because it has no previous month to compare with.
+
+1. Start as in question 3: one row per month.
+2. Each row now needs a value from the row before it. Which window function looks back one row?
+3. % change = 100 × (this month − previous month) ÷ previous month.
+</details>
 
 <details><summary>Solution</summary>
 
@@ -112,6 +157,15 @@ ORDER BY month;
 ## 6. Python
 
 **Without pandas, write `revenue_by_status(orders)`, which takes a list of dicts like `{"status": "F", "price": 10.5}` and returns a dict of total price per status, sorted by total, descending.**
+
+<details><summary>Hint</summary>
+
+Try it on three orders: `F` 10.5, `O` 3.0 and `F` 1.5 should give `{'F': 12.0, 'O': 3.0}`.
+
+1. Loop over the orders once, adding each price to a running total for its status. What should happen the first time you see a status?
+2. Sort the (status, total) pairs by the total, not by the status. `sorted()` can take a function that picks what to sort by.
+3. Turn the sorted pairs back into a dict. Dicts keep the order you insert things in.
+</details>
 
 <details><summary>Solution</summary>
 

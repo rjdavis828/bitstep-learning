@@ -70,6 +70,7 @@ function defaultProgress() {
     notes: {},        // lessonId -> text
     activity: {},     // YYYY-MM-DD -> count of actions
     quiz: {},         // "lessonId::qHash" -> { ok: bool, at: ISO }
+    hints: {},        // "lessonId::hHash" -> ISO timestamp (hint opened, so its solution is unlocked)
     settings: {
       track: 'de',
       workspaceUrl: '',
@@ -98,6 +99,7 @@ function normalizeProgress(p) {
     notes: { ...(p.notes || {}) },
     activity: { ...(p.activity || {}) },
     quiz: { ...(p.quiz || {}) },
+    hints: { ...(p.hints || {}) },
     settings: { ...d.settings, ...(p.settings || {}), collapsed: { ...((p.settings || {}).collapsed || {}) } },
   };
 }
@@ -388,6 +390,18 @@ function renderMarkdown(md, lessonId = 'x') {
     if (paneTarget) { a.dataset.ws = paneTarget; a.classList.add('ws-link'); a.removeAttribute('href'); a.setAttribute('role', 'button'); a.tabIndex = 0; }
     else if (/^https?:/i.test(href)) { a.dataset.external = href; a.classList.add('ext-link'); }
   }
+  // <details><summary>Hint</summary> locks the <details> right after it until the hint is opened.
+  for (const hint of $$('details', box)) {
+    const label = $('summary', hint);
+    const solution = hint.nextElementSibling;
+    if (!label || !/^hint\b/i.test(label.textContent.trim()) || !solution || !solution.matches('details')) continue;
+    hint.dataset.hint = `${lessonId}::h${hashStr(hint.textContent)}`;
+    if (progress.hints[hint.dataset.hint]) continue;
+    solution.classList.add('locked');
+    const lockedLabel = $('summary', solution);
+    lockedLabel.setAttribute('aria-disabled', 'true');
+    lockedLabel.insertAdjacentHTML('beforeend', '<span class="lock-note">🔒 Open the hint to unlock</span>');
+  }
   for (const table of $$('table', box)) {
     const w = document.createElement('div');
     w.className = 'table-wrap';
@@ -417,6 +431,23 @@ function mountRich(root) {
   if (window.Viz) Viz.mountAll(root);
   renderDiagrams(root);
   for (const el of $$('[data-envcheck]', root)) mountEnvCheck(el);
+  for (const el of $$('details[data-hint]', root)) mountHint(el);
+}
+
+// Keeps the solution after a hint closed until the hint has been opened once.
+function mountHint(hint) {
+  const solution = hint.nextElementSibling;
+  const label = $('summary', solution);
+  const isLocked = () => solution.classList.contains('locked');
+  label.addEventListener('click', (e) => { if (isLocked()) e.preventDefault(); });   // Enter and Space also arrive as clicks
+  hint.addEventListener('toggle', () => {
+    if (!hint.open || !isLocked()) return;
+    solution.classList.remove('locked');
+    label.removeAttribute('aria-disabled');
+    $('.lock-note', label).remove();
+    progress.hints[hint.dataset.hint] = new Date().toISOString();
+    save();
+  });
 }
 
 function answerQuiz(qz, picked) {
