@@ -144,6 +144,8 @@ Q: Which is an action?
 > In the real world, Interview, Free Edition, Why it matters, Try it.
 ````
 
+**Hints:** put `<details><summary>Hint</summary>` directly before a `<details><summary>Solution</summary>` and the solution stays locked until the hint is opened. Opened hints are saved in the progress file.
+
 Widgets live in `app/viz/*.js` and register with `Viz.register('name', (host) => …)`. Quiz answers are saved in the progress file and counted on the Overview. Animations can be turned off in Settings (and respect the OS "reduce motion" setting).
 
 **Progress** is saved to `progress.json` in `~/Library/Application Support/bitstep-learning` (Mac) or `%APPDATA%\bitstep-learning` (Windows). The exact path is shown in Settings, which also has export, import and reset.
